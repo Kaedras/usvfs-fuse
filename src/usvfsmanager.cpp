@@ -32,9 +32,10 @@ namespace fs = std::filesystem;
 namespace
 {
 
-constexpr size_t defaultStackSize  = 1024 * 1024 * 8;  // stack size for cloned child.
-constexpr auto defaultMountOptions = "default_permissions,auto_unmount";
-const string logPattern            = "%H:%M:%S.%e [%L] %v";
+constexpr size_t defaultStackSize = 1024 * 1024 * 8;  // stack size for cloned child.
+constexpr auto defaultMountOptions =
+    "fsname=usvfs,default_permissions,auto_unmount,auto_cache";
+const string logPattern = "%H:%M:%S.%e [%L] %v";
 
 // mount status codes
 constexpr int MOUNT_SUCCESS = 1;
