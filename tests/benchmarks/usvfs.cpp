@@ -219,6 +219,47 @@ void Write(benchmark::State& state, Args&&... args)
   }
 }
 
+template <class... Args>
+void ReadThroughput(benchmark::State& state, Args&&... args)
+{
+  auto argsTuple = std::make_tuple(std::move(args)...);
+  auto result    = system(("dd if=/dev/zero of='" + get<0>(argsTuple).string() +
+                           "' bs=1M count=1000 oflag=dsync &>/dev/null")
+                              .c_str());
+  if (result == -1) {
+    state.SkipWithError("[setup] system() failed: "s + strerror(errno));
+  } else if (WEXITSTATUS(result) != 0) {
+    state.SkipWithError("exit status is " + to_string(WEXITSTATUS(result)));
+  }
+
+  for (auto _ : state) {
+    result = system(("dd if='" + get<0>(argsTuple).string() +
+                     "' of=/dev/null bs=1M count=1000 oflag=dsync &>/dev/null")
+                        .c_str());
+    if (result == -1) {
+      state.SkipWithError("system() failed: "s + strerror(errno));
+    } else if (WEXITSTATUS(result) != 0) {
+      state.SkipWithError("exit status is " + to_string(WEXITSTATUS(result)));
+    }
+  }
+}
+
+template <class... Args>
+void WriteThroughput(benchmark::State& state, Args&&... args)
+{
+  auto argsTuple = std::make_tuple(std::move(args)...);
+  for (auto _ : state) {
+    auto result = system(("dd if=/dev/zero of='" + get<0>(argsTuple).string() +
+                          "' bs=1M count=1000 oflag=dsync &>/dev/null")
+                             .c_str());
+    if (result == -1) {
+      state.SkipWithError("system() failed: "s + strerror(errno));
+    } else if (WEXITSTATUS(result) != 0) {
+      state.SkipWithError("exit status is " + to_string(WEXITSTATUS(result)));
+    }
+  }
+}
+
 }  // namespace
 
 BENCHMARK_CAPTURE(Stat, native, paths::file)
@@ -281,5 +322,23 @@ BENCHMARK_CAPTURE(Write, native, paths::file)
     ->Teardown(DoTeardown);
 BENCHMARK_CAPTURE(Write, usvfs, paths::fileUsvfs)
     ->Name("usvfs/write_usvfs")
+    ->Setup(DoSetup_usvfs)
+    ->Teardown(DoTeardown_usvfs);
+
+BENCHMARK_CAPTURE(ReadThroughput, native, paths::file)
+    ->Name("usvfs/throughput/read")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(ReadThroughput, usvfs, paths::fileUsvfs)
+    ->Name("usvfs/throughput/read_usvfs")
+    ->Setup(DoSetup_usvfs)
+    ->Teardown(DoTeardown_usvfs);
+
+BENCHMARK_CAPTURE(WriteThroughput, native, paths::file)
+    ->Name("usvfs/throughput/write")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(WriteThroughput, usvfs, paths::fileUsvfs)
+    ->Name("usvfs/throughput/write_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
