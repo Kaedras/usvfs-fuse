@@ -160,6 +160,32 @@ void Close(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
+void Dup(benchmark::State& state, Args&&... args)
+{
+  auto argsTuple = std::make_tuple(std::move(args)...);
+  const int fd   = open(get<0>(argsTuple).c_str(), O_RDONLY);
+  if (fd == -1) {
+    state.SkipWithError("open() failed: "s + strerror(errno));
+  }
+  for (auto _ : state) {
+    const int newFd = dup(fd);
+    if (newFd == -1) {
+      state.SkipWithError("open() failed: "s + strerror(errno));
+    }
+
+    state.PauseTiming();
+    if (close(newFd) == -1) {
+      state.SkipWithError("close() failed: "s + strerror(errno));
+    }
+    state.ResumeTiming();
+  }
+
+  if (close(fd) == -1) {
+    state.SkipWithError("close() failed: "s + strerror(errno));
+  }
+}
+
+template <class... Args>
 void Read(benchmark::State& state, Args&&... args)
 {
   auto argsTuple = std::make_tuple(std::move(args)...);
@@ -304,6 +330,15 @@ BENCHMARK_CAPTURE(Close, native, paths::file)
     ->Teardown(DoTeardown);
 BENCHMARK_CAPTURE(Close, usvfs, paths::fileUsvfs)
     ->Name("usvfs/close_usvfs")
+    ->Setup(DoSetup_usvfs)
+    ->Teardown(DoTeardown_usvfs);
+
+BENCHMARK_CAPTURE(Dup, native, paths::file)
+    ->Name("usvfs/dup")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Dup, usvfs, paths::fileUsvfs)
+    ->Name("usvfs/dup_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
