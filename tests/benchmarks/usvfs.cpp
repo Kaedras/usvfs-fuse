@@ -34,7 +34,9 @@ void DoSetup_usvfs(const benchmark::State&)
   usvfs->setLogLevel(LogLevel::Warning);
   usvfs->virtualLinkDirectoryStatic((paths::src / "0").string(), paths::mnt.string(),
                                     0);
-  usvfs->mount();
+  if (!usvfs->mount()) {
+    throw runtime_error("[setup] usvfs mount error");
+  }
   this_thread::sleep_for(10ms);
 }
 
@@ -53,7 +55,9 @@ void DoSetup(const benchmark::State&)
 void DoTeardown_usvfs(const benchmark::State&)
 {
   const auto usvfs = UsvfsManager::instance();
-  usvfs->unmount();
+  if (!usvfs->unmount()) {
+    throw runtime_error("[setup] usvfs unmount error");
+  }
   this_thread::sleep_for(10ms);
   fs::remove_all(paths::base);
 }
@@ -68,8 +72,8 @@ void Stat(benchmark::State& state)
 {
   struct stat st{};
   for (auto _ : state) {
-    if (stat(paths::file.c_str(), &st) != 0) {
-      assert(false);
+    if (stat(paths::file.c_str(), &st) == -1) {
+      state.SkipWithError("stat() failed: "s + strerror(errno));
     }
   }
 }
@@ -78,8 +82,8 @@ void Stat_USVFS(benchmark::State& state)
 {
   struct stat st{};
   for (auto _ : state) {
-    if (stat(paths::fileUsvfs.c_str(), &st) != 0) {
-      assert(false);
+    if (stat(paths::fileUsvfs.c_str(), &st) == -1) {
+      state.SkipWithError("stat() failed: "s + strerror(errno));
     }
   }
 }
@@ -89,10 +93,14 @@ void Open(benchmark::State& state)
 {
   for (auto _ : state) {
     const int fd = open(paths::file.c_str(), O_RDONLY);
+    if (fd == -1) {
+      state.SkipWithError("open() failed: "s + strerror(errno));
+    }
 
     state.PauseTiming();
-    assert(fd != -1);
-    close(fd);
+    if (close(fd) == -1) {
+      state.SkipWithError("close() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
   }
 }
@@ -101,10 +109,14 @@ void Open_USVFS(benchmark::State& state)
 {
   for (auto _ : state) {
     const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
+    if (fd == -1) {
+      state.SkipWithError("open() failed: "s + strerror(errno));
+    }
 
     state.PauseTiming();
-    assert(fd != -1);
-    close(fd);
+    if (close(fd) == -1) {
+      state.SkipWithError("close() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
   }
 }
@@ -113,58 +125,82 @@ void Open_USVFS(benchmark::State& state)
 void Lseek(benchmark::State& state)
 {
   const int fd = open(paths::file.c_str(), O_RDONLY);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("[setup] open() failed: "s + strerror(errno));
+  }
 
   for (auto _ : state) {
     off_t result = lseek(fd, 0, SEEK_SET);
+    if (result == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
     benchmark::DoNotOptimize(result);
-    assert(result == 0);
   }
 
-  close(fd);
+  if (close(fd) == -1) {
+    state.SkipWithError("[teardown] close() failed: "s + strerror(errno));
+  }
 }
 
 void Lseek_USVFS(benchmark::State& state)
 {
   const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("open() failed: "s + strerror(errno));
+  }
 
   for (auto _ : state) {
     off_t result = lseek(fd, 0, SEEK_SET);
+    if (result == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
     benchmark::DoNotOptimize(result);
-    assert(result == 0);
   }
 
-  close(fd);
+  if (close(fd) == -1) {
+    state.SkipWithError("close() failed: "s + strerror(errno));
+  }
 }
 
 // sync
 void Sync(benchmark::State& state)
 {
   const int fd = open(paths::file.c_str(), O_RDONLY);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("[setup] open() failed: "s + strerror(errno));
+  }
 
   for (auto _ : state) {
     int result = syncfs(fd);
     benchmark::DoNotOptimize(result);
-    assert(result == 0);
+    if (result == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
   }
 
-  close(fd);
+  if (close(fd) == -1) {
+    state.SkipWithError("[teardown] close() failed: "s + strerror(errno));
+  }
 }
 
 void Sync_USVFS(benchmark::State& state)
 {
   const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("open() failed: "s + strerror(errno));
+  }
 
   for (auto _ : state) {
     int result = syncfs(fd);
     benchmark::DoNotOptimize(result);
-    assert(result == 0);
+    if (result == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
   }
 
-  close(fd);
+  if (close(fd) == -1) {
+    state.SkipWithError("close() failed: "s + strerror(errno));
+  }
 }
 
 // close
@@ -173,10 +209,14 @@ void Close(benchmark::State& state)
   for (auto _ : state) {
     state.PauseTiming();
     const int fd = open(paths::file.c_str(), O_RDONLY);
-    assert(fd != -1);
+    if (fd == -1) {
+      state.SkipWithError("open() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
 
-    close(fd);
+    if (close(fd) == -1) {
+      state.SkipWithError("close() failed: "s + strerror(errno));
+    }
   }
 }
 
@@ -185,10 +225,14 @@ void Close_USVFS(benchmark::State& state)
   for (auto _ : state) {
     state.PauseTiming();
     const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-    assert(fd != -1);
+    if (fd == -1) {
+      state.SkipWithError("open() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
 
-    close(fd);
+    if (close(fd) == -1) {
+      state.SkipWithError("close() failed: "s + strerror(errno));
+    }
   }
 }
 
@@ -197,34 +241,55 @@ void Read(benchmark::State& state)
 {
   char buffer[bufferSize];
   const int fd = open(paths::file.c_str(), O_RDONLY);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("[setup] open() failed: "s + strerror(errno));
+  }
+
   for (auto _ : state) {
     state.PauseTiming();
-    lseek(fd, 0, SEEK_SET);
+    if (lseek(fd, 0, SEEK_SET) == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
+
     state.ResumeTiming();
 
     ssize_t n = read(fd, buffer, sizeof(buffer));
+    if (n != sizeof(buffer)) {
+      state.SkipWithError("read() failed: "s + strerror(errno));
+    }
     benchmark::DoNotOptimize(n);
-    assert(n == sizeof(buffer));
   }
-  close(fd);
+
+  if (close(fd) == -1) {
+    state.SkipWithError("[teardown] close() failed: "s + strerror(errno));
+  }
 }
 
 void Read_USVFS(benchmark::State& state)
 {
   char buffer[bufferSize];
   const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("open() failed: "s + strerror(errno));
+  }
+
   for (auto _ : state) {
     state.PauseTiming();
-    lseek(fd, 0, SEEK_SET);
+    if (lseek(fd, 0, SEEK_SET) == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
 
     ssize_t n = read(fd, buffer, sizeof(buffer));
+    if (n != sizeof(buffer)) {
+      state.SkipWithError("read() failed: "s + strerror(errno));
+    }
     benchmark::DoNotOptimize(n);
-    assert(n == sizeof(buffer));
   }
-  close(fd);
+
+  if (close(fd) == -1) {
+    state.SkipWithError("close() failed: "s + strerror(errno));
+  }
 }
 
 // write
@@ -233,17 +298,27 @@ void Write(benchmark::State& state)
   char buffer[bufferSize];
   memset(buffer, 'A', sizeof(buffer));
   const int fd = open(paths::file.c_str(), O_WRONLY | O_TRUNC);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("[setup] open() failed: "s + strerror(errno));
+  }
+
   for (auto _ : state) {
     state.PauseTiming();
-    lseek(fd, 0, SEEK_SET);
+    if (lseek(fd, 0, SEEK_SET) == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
 
     ssize_t n = write(fd, buffer, sizeof(buffer));
+    if (n != sizeof(buffer)) {
+      state.SkipWithError("write() failed: "s + strerror(errno));
+    }
     benchmark::DoNotOptimize(n);
-    assert(n == sizeof(buffer));
   }
-  close(fd);
+
+  if (close(fd) == -1) {
+    state.SkipWithError("[teardown] close() failed: "s + strerror(errno));
+  }
 }
 
 void Write_USVFS(benchmark::State& state)
@@ -251,17 +326,27 @@ void Write_USVFS(benchmark::State& state)
   char buffer[bufferSize];
   memset(buffer, 'A', sizeof(buffer));
   const int fd = open(paths::fileUsvfs.c_str(), O_WRONLY | O_TRUNC);
-  assert(fd != -1);
+  if (fd == -1) {
+    state.SkipWithError("open() failed: "s + strerror(errno));
+  }
+
   for (auto _ : state) {
     state.PauseTiming();
-    lseek(fd, 0, SEEK_SET);
+    if (lseek(fd, 0, SEEK_SET) == -1) {
+      state.SkipWithError("lseek() failed: "s + strerror(errno));
+    }
     state.ResumeTiming();
 
     ssize_t n = write(fd, buffer, sizeof(buffer));
+    if (n != sizeof(buffer)) {
+      state.SkipWithError("write() failed: "s + strerror(errno));
+    }
     benchmark::DoNotOptimize(n);
-    assert(n == sizeof(buffer));
   }
-  close(fd);
+
+  if (close(fd) == -1) {
+    state.SkipWithError("close() failed: "s + strerror(errno));
+  }
 }
 }  // namespace
 
