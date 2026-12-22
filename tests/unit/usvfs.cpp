@@ -593,6 +593,18 @@ TEST_F(UsvfsTest, statfs)
   EXPECT_GT(statvfs(mnt.c_str(), &buf), -1) << "error: " << strerror(errno);
 }
 
+TEST_F(UsvfsTest, dup)
+{
+  const int fd = open((mnt / "a.txt").c_str(), O_RDONLY);
+  EXPECT_NE(fd, -1) << "error: " << strerror(errno);
+
+  const int newFd = dup(fd);
+  EXPECT_NE(newFd, -1) << "error: " << strerror(errno);
+
+  EXPECT_NE(close(newFd), -1) << "error: " << strerror(errno);
+  EXPECT_NE(close(fd), -1) << "error: " << strerror(errno);
+}
+
 TEST_F(UsvfsTest, createMissingParentDirInUpperDir)
 {
   int fd;
