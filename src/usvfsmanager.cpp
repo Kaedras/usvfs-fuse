@@ -455,8 +455,8 @@ void UsvfsManager::virtualLinkFile(const std::string& source,
       }
       if (result == nullptr) {
         const int e = errno;
-        spdlog::error(format("error adding '{}' ({}) to file tree : ", relative, src,
-                             strerror(e)));
+        spdlog::error("error adding '{}' ({}) to file tree : {}", relative, src,
+                      strerror(e));
       }
       return;
     }
@@ -488,8 +488,8 @@ void UsvfsManager::virtualLinkFile(const std::string& source,
   auto result = destinationFileTree->add(dstFileName, src, file, true);
   if (result == nullptr) {
     const int e = errno;
-    throw runtime_error(
-        format("error adding '{}' ({}) to file tree: ", dstFileName, src, strerror(e)));
+    throw runtime_error(format("error adding '{}' ({}) to file tree: {}", dstFileName,
+                               src, strerror(e)));
   }
 
   if (existingState == nullptr) {
