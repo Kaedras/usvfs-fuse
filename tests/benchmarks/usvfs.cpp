@@ -67,32 +67,24 @@ void DoTeardown(const benchmark::State&)
   fs::remove_all(paths::base);
 }
 
-// stat
-void Stat(benchmark::State& state)
+template <class... Args>
+void Stat(benchmark::State& state, Args&&... args)
 {
+  auto argsTuple = std::make_tuple(std::move(args)...);
   struct stat st{};
   for (auto _ : state) {
-    if (stat(paths::file.c_str(), &st) == -1) {
+    if (stat(get<0>(argsTuple).c_str(), &st) == -1) {
       state.SkipWithError("stat() failed: "s + strerror(errno));
     }
   }
 }
 
-void Stat_USVFS(benchmark::State& state)
+template <class... Args>
+void Open(benchmark::State& state, Args&&... args)
 {
-  struct stat st{};
+  auto argsTuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
-    if (stat(paths::fileUsvfs.c_str(), &st) == -1) {
-      state.SkipWithError("stat() failed: "s + strerror(errno));
-    }
-  }
-}
-
-// open
-void Open(benchmark::State& state)
-{
-  for (auto _ : state) {
-    const int fd = open(paths::file.c_str(), O_RDONLY);
+    const int fd = open(get<0>(argsTuple).c_str(), O_RDONLY);
     if (fd == -1) {
       state.SkipWithError("open() failed: "s + strerror(errno));
     }
@@ -105,26 +97,11 @@ void Open(benchmark::State& state)
   }
 }
 
-void Open_USVFS(benchmark::State& state)
+template <class... Args>
+void Lseek(benchmark::State& state, Args&&... args)
 {
-  for (auto _ : state) {
-    const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-    if (fd == -1) {
-      state.SkipWithError("open() failed: "s + strerror(errno));
-    }
-
-    state.PauseTiming();
-    if (close(fd) == -1) {
-      state.SkipWithError("close() failed: "s + strerror(errno));
-    }
-    state.ResumeTiming();
-  }
-}
-
-// lseek
-void Lseek(benchmark::State& state)
-{
-  const int fd = open(paths::file.c_str(), O_RDONLY);
+  auto argsTuple = std::make_tuple(std::move(args)...);
+  const int fd   = open(get<0>(argsTuple).c_str(), O_RDONLY);
   if (fd == -1) {
     state.SkipWithError("[setup] open() failed: "s + strerror(errno));
   }
@@ -142,30 +119,11 @@ void Lseek(benchmark::State& state)
   }
 }
 
-void Lseek_USVFS(benchmark::State& state)
+template <class... Args>
+void Sync(benchmark::State& state, Args&&... args)
 {
-  const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-  if (fd == -1) {
-    state.SkipWithError("open() failed: "s + strerror(errno));
-  }
-
-  for (auto _ : state) {
-    off_t result = lseek(fd, 0, SEEK_SET);
-    if (result == -1) {
-      state.SkipWithError("lseek() failed: "s + strerror(errno));
-    }
-    benchmark::DoNotOptimize(result);
-  }
-
-  if (close(fd) == -1) {
-    state.SkipWithError("close() failed: "s + strerror(errno));
-  }
-}
-
-// sync
-void Sync(benchmark::State& state)
-{
-  const int fd = open(paths::file.c_str(), O_RDONLY);
+  auto argsTuple = std::make_tuple(std::move(args)...);
+  const int fd   = open(get<0>(argsTuple).c_str(), O_RDONLY);
   if (fd == -1) {
     state.SkipWithError("[setup] open() failed: "s + strerror(errno));
   }
@@ -183,32 +141,13 @@ void Sync(benchmark::State& state)
   }
 }
 
-void Sync_USVFS(benchmark::State& state)
+template <class... Args>
+void Close(benchmark::State& state, Args&&... args)
 {
-  const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-  if (fd == -1) {
-    state.SkipWithError("open() failed: "s + strerror(errno));
-  }
-
-  for (auto _ : state) {
-    int result = syncfs(fd);
-    benchmark::DoNotOptimize(result);
-    if (result == -1) {
-      state.SkipWithError("lseek() failed: "s + strerror(errno));
-    }
-  }
-
-  if (close(fd) == -1) {
-    state.SkipWithError("close() failed: "s + strerror(errno));
-  }
-}
-
-// close
-void Close(benchmark::State& state)
-{
+  auto argsTuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
     state.PauseTiming();
-    const int fd = open(paths::file.c_str(), O_RDONLY);
+    const int fd = open(get<0>(argsTuple).c_str(), O_RDONLY);
     if (fd == -1) {
       state.SkipWithError("open() failed: "s + strerror(errno));
     }
@@ -220,27 +159,12 @@ void Close(benchmark::State& state)
   }
 }
 
-void Close_USVFS(benchmark::State& state)
+template <class... Args>
+void Read(benchmark::State& state, Args&&... args)
 {
-  for (auto _ : state) {
-    state.PauseTiming();
-    const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-    if (fd == -1) {
-      state.SkipWithError("open() failed: "s + strerror(errno));
-    }
-    state.ResumeTiming();
-
-    if (close(fd) == -1) {
-      state.SkipWithError("close() failed: "s + strerror(errno));
-    }
-  }
-}
-
-// read
-void Read(benchmark::State& state)
-{
+  auto argsTuple = std::make_tuple(std::move(args)...);
   char buffer[bufferSize];
-  const int fd = open(paths::file.c_str(), O_RDONLY);
+  const int fd = open(get<0>(argsTuple).c_str(), O_RDONLY);
   if (fd == -1) {
     state.SkipWithError("[setup] open() failed: "s + strerror(errno));
   }
@@ -265,39 +189,13 @@ void Read(benchmark::State& state)
   }
 }
 
-void Read_USVFS(benchmark::State& state)
+template <class... Args>
+void Write(benchmark::State& state, Args&&... args)
 {
-  char buffer[bufferSize];
-  const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
-  if (fd == -1) {
-    state.SkipWithError("open() failed: "s + strerror(errno));
-  }
-
-  for (auto _ : state) {
-    state.PauseTiming();
-    if (lseek(fd, 0, SEEK_SET) == -1) {
-      state.SkipWithError("lseek() failed: "s + strerror(errno));
-    }
-    state.ResumeTiming();
-
-    ssize_t n = read(fd, buffer, sizeof(buffer));
-    if (n != sizeof(buffer)) {
-      state.SkipWithError("read() failed: "s + strerror(errno));
-    }
-    benchmark::DoNotOptimize(n);
-  }
-
-  if (close(fd) == -1) {
-    state.SkipWithError("close() failed: "s + strerror(errno));
-  }
-}
-
-// write
-void Write(benchmark::State& state)
-{
+  auto argsTuple = std::make_tuple(std::move(args)...);
   char buffer[bufferSize];
   memset(buffer, 'A', sizeof(buffer));
-  const int fd = open(paths::file.c_str(), O_WRONLY | O_TRUNC);
+  const int fd = open(get<0>(argsTuple).c_str(), O_WRONLY | O_TRUNC);
   if (fd == -1) {
     state.SkipWithError("[setup] open() failed: "s + strerror(errno));
   }
@@ -321,73 +219,67 @@ void Write(benchmark::State& state)
   }
 }
 
-void Write_USVFS(benchmark::State& state)
-{
-  char buffer[bufferSize];
-  memset(buffer, 'A', sizeof(buffer));
-  const int fd = open(paths::fileUsvfs.c_str(), O_WRONLY | O_TRUNC);
-  if (fd == -1) {
-    state.SkipWithError("open() failed: "s + strerror(errno));
-  }
-
-  for (auto _ : state) {
-    state.PauseTiming();
-    if (lseek(fd, 0, SEEK_SET) == -1) {
-      state.SkipWithError("lseek() failed: "s + strerror(errno));
-    }
-    state.ResumeTiming();
-
-    ssize_t n = write(fd, buffer, sizeof(buffer));
-    if (n != sizeof(buffer)) {
-      state.SkipWithError("write() failed: "s + strerror(errno));
-    }
-    benchmark::DoNotOptimize(n);
-  }
-
-  if (close(fd) == -1) {
-    state.SkipWithError("close() failed: "s + strerror(errno));
-  }
-}
 }  // namespace
 
-BENCHMARK(Stat)->Name("usvfs/stat")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Stat_USVFS)
+BENCHMARK_CAPTURE(Stat, native, paths::file)
+    ->Name("usvfs/stat")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Stat, usvfs, paths::fileUsvfs)
     ->Name("usvfs/stat_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
-BENCHMARK(Open)->Name("usvfs/open")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Open_USVFS)
+BENCHMARK_CAPTURE(Open, native, paths::file)
+    ->Name("usvfs/open")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Open, usvfs, paths::fileUsvfs)
     ->Name("usvfs/open_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
-BENCHMARK(Lseek)->Name("usvfs/lseek")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Lseek_USVFS)
+BENCHMARK_CAPTURE(Lseek, native, paths::file)
+    ->Name("usvfs/lseek")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Lseek, usvfs, paths::fileUsvfs)
     ->Name("usvfs/lseek_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
-BENCHMARK(Sync)->Name("usvfs/sync")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Sync_USVFS)
+BENCHMARK_CAPTURE(Sync, native, paths::file)
+    ->Name("usvfs/sync")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Sync, usvfs, paths::fileUsvfs)
     ->Name("usvfs/sync_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
-BENCHMARK(Close)->Name("usvfs/close")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Close_USVFS)
+BENCHMARK_CAPTURE(Close, native, paths::file)
+    ->Name("usvfs/close")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Close, usvfs, paths::fileUsvfs)
     ->Name("usvfs/close_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
-BENCHMARK(Read)->Name("usvfs/read")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Read_USVFS)
+BENCHMARK_CAPTURE(Read, native, paths::file)
+    ->Name("usvfs/read")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Read, usvfs, paths::fileUsvfs)
     ->Name("usvfs/read_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
 
-BENCHMARK(Write)->Name("usvfs/write")->Setup(DoSetup)->Teardown(DoTeardown);
-BENCHMARK(Write_USVFS)
+BENCHMARK_CAPTURE(Write, native, paths::file)
+    ->Name("usvfs/write")
+    ->Setup(DoSetup)
+    ->Teardown(DoTeardown);
+BENCHMARK_CAPTURE(Write, usvfs, paths::fileUsvfs)
     ->Name("usvfs/write_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
