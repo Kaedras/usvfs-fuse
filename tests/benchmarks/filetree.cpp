@@ -26,16 +26,16 @@ namespace fs = std::filesystem;
     path += "/a";                                                                      \
   }
 
-namespace benchmarks
+namespace
 {
-static void createFiletree(benchmark::State& state)
+void createFiletree(benchmark::State& state)
 {
   for (auto _ : state) {
     benchmark::DoNotOptimize(VirtualFileTreeItem::create("/", "/tmp", dir));
   }
 }
 
-static void copyEmptyFiletree(benchmark::State& state)
+void copyEmptyFiletree(benchmark::State& state)
 {
   auto root = VirtualFileTreeItem::create("/", "/tmp", dir);
   for (auto _ : state) {
@@ -44,7 +44,7 @@ static void copyEmptyFiletree(benchmark::State& state)
   }
 }
 
-static void copyFiletree(benchmark::State& state)
+void copyFiletree(benchmark::State& state)
 {
   CREATE_FILE_TREE_WITH_DEPTH();
 
@@ -54,7 +54,7 @@ static void copyFiletree(benchmark::State& state)
   }
 }
 
-static void addItemToFiletree(benchmark::State& state)
+void addItemToFiletree(benchmark::State& state)
 {
   auto root = VirtualFileTreeItem::create("/", "/tmp", dir);
   for (auto _ : state) {
@@ -65,7 +65,7 @@ static void addItemToFiletree(benchmark::State& state)
   }
 }
 
-static void addMultipleItemsToFiletree(benchmark::State& state)
+void addMultipleItemsToFiletree(benchmark::State& state)
 {
   int width = state.range(0);
   int depth = state.range(1);
@@ -92,7 +92,7 @@ static void addMultipleItemsToFiletree(benchmark::State& state)
   }
 }
 
-static void addMultipleModsFromDisk(benchmark::State& state)
+void addMultipleModsFromDisk(benchmark::State& state)
 {
   const int count            = static_cast<int>(state.range(0));
   static constexpr int depth = 2;
@@ -115,7 +115,7 @@ static void addMultipleModsFromDisk(benchmark::State& state)
   fs::remove_all(baseDir);
 }
 
-static void findInFiletree(benchmark::State& state)
+void findInFiletree(benchmark::State& state)
 {
   CREATE_FILE_TREE_WITH_DEPTH();
 
@@ -125,7 +125,7 @@ static void findInFiletree(benchmark::State& state)
   }
 }
 
-static void eraseFromFiletree(benchmark::State& state)
+void eraseFromFiletree(benchmark::State& state)
 {
   CREATE_FILE_TREE_WITH_DEPTH();
 
@@ -137,7 +137,7 @@ static void eraseFromFiletree(benchmark::State& state)
   }
 }
 
-static void mergeFiletrees(benchmark::State& state)
+void mergeFiletrees(benchmark::State& state)
 {
   auto a = VirtualFileTreeItem::create("/", "/tmp", dir);
 
@@ -159,6 +159,7 @@ static void mergeFiletrees(benchmark::State& state)
     END();
   }
 }
+}  // namespace
 
 BENCHMARK(createFiletree)->Name("filetree/create");
 BENCHMARK(copyEmptyFiletree)->Name("filetree/copyEmpty");
@@ -179,5 +180,3 @@ BENCHMARK(eraseFromFiletree)
     ->UseManualTime()
     ->DenseRange(1, 10);
 BENCHMARK(mergeFiletrees)->Name("filetree/merge")->UseManualTime();
-
-}  // namespace benchmarks

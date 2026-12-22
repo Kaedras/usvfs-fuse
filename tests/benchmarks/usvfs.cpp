@@ -15,10 +15,9 @@
 using namespace std;
 namespace fs = std::filesystem;
 
-namespace benchmarks
+namespace
 {
-
-static void DoSetup_usvfs(const benchmark::State&)
+void DoSetup_usvfs(const benchmark::State&)
 {
   fs::create_directories(paths::mnt);
   fs::create_directories(paths::src / "0");
@@ -39,7 +38,7 @@ static void DoSetup_usvfs(const benchmark::State&)
   this_thread::sleep_for(10ms);
 }
 
-static void DoSetup(const benchmark::State&)
+void DoSetup(const benchmark::State&)
 {
   fs::create_directories(paths::file.parent_path());
 
@@ -51,7 +50,7 @@ static void DoSetup(const benchmark::State&)
   ofs.close();
 }
 
-static void DoTeardown_usvfs(const benchmark::State&)
+void DoTeardown_usvfs(const benchmark::State&)
 {
   const auto usvfs = UsvfsManager::instance();
   usvfs->unmount();
@@ -59,13 +58,13 @@ static void DoTeardown_usvfs(const benchmark::State&)
   fs::remove_all(paths::base);
 }
 
-static void DoTeardown(const benchmark::State&)
+void DoTeardown(const benchmark::State&)
 {
   fs::remove_all(paths::base);
 }
 
 // stat
-static void Stat(benchmark::State& state)
+void Stat(benchmark::State& state)
 {
   struct stat st{};
   for (auto _ : state) {
@@ -75,7 +74,7 @@ static void Stat(benchmark::State& state)
   }
 }
 
-static void Stat_USVFS(benchmark::State& state)
+void Stat_USVFS(benchmark::State& state)
 {
   struct stat st{};
   for (auto _ : state) {
@@ -86,7 +85,7 @@ static void Stat_USVFS(benchmark::State& state)
 }
 
 // open
-static void Open(benchmark::State& state)
+void Open(benchmark::State& state)
 {
   for (auto _ : state) {
     const int fd = open(paths::file.c_str(), O_RDONLY);
@@ -98,7 +97,7 @@ static void Open(benchmark::State& state)
   }
 }
 
-static void Open_USVFS(benchmark::State& state)
+void Open_USVFS(benchmark::State& state)
 {
   for (auto _ : state) {
     const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
@@ -111,7 +110,7 @@ static void Open_USVFS(benchmark::State& state)
 }
 
 // lseek
-static void Lseek(benchmark::State& state)
+void Lseek(benchmark::State& state)
 {
   const int fd = open(paths::file.c_str(), O_RDONLY);
   assert(fd != -1);
@@ -125,7 +124,7 @@ static void Lseek(benchmark::State& state)
   close(fd);
 }
 
-static void Lseek_USVFS(benchmark::State& state)
+void Lseek_USVFS(benchmark::State& state)
 {
   const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
   assert(fd != -1);
@@ -140,7 +139,7 @@ static void Lseek_USVFS(benchmark::State& state)
 }
 
 // sync
-static void Sync(benchmark::State& state)
+void Sync(benchmark::State& state)
 {
   const int fd = open(paths::file.c_str(), O_RDONLY);
   assert(fd != -1);
@@ -154,7 +153,7 @@ static void Sync(benchmark::State& state)
   close(fd);
 }
 
-static void Sync_USVFS(benchmark::State& state)
+void Sync_USVFS(benchmark::State& state)
 {
   const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
   assert(fd != -1);
@@ -169,7 +168,7 @@ static void Sync_USVFS(benchmark::State& state)
 }
 
 // close
-static void Close(benchmark::State& state)
+void Close(benchmark::State& state)
 {
   for (auto _ : state) {
     state.PauseTiming();
@@ -181,7 +180,7 @@ static void Close(benchmark::State& state)
   }
 }
 
-static void Close_USVFS(benchmark::State& state)
+void Close_USVFS(benchmark::State& state)
 {
   for (auto _ : state) {
     state.PauseTiming();
@@ -194,7 +193,7 @@ static void Close_USVFS(benchmark::State& state)
 }
 
 // read
-static void Read(benchmark::State& state)
+void Read(benchmark::State& state)
 {
   char buffer[bufferSize];
   const int fd = open(paths::file.c_str(), O_RDONLY);
@@ -211,7 +210,7 @@ static void Read(benchmark::State& state)
   close(fd);
 }
 
-static void Read_USVFS(benchmark::State& state)
+void Read_USVFS(benchmark::State& state)
 {
   char buffer[bufferSize];
   const int fd = open(paths::fileUsvfs.c_str(), O_RDONLY);
@@ -229,7 +228,7 @@ static void Read_USVFS(benchmark::State& state)
 }
 
 // write
-static void Write(benchmark::State& state)
+void Write(benchmark::State& state)
 {
   char buffer[bufferSize];
   memset(buffer, 'A', sizeof(buffer));
@@ -247,7 +246,7 @@ static void Write(benchmark::State& state)
   close(fd);
 }
 
-static void Write_USVFS(benchmark::State& state)
+void Write_USVFS(benchmark::State& state)
 {
   char buffer[bufferSize];
   memset(buffer, 'A', sizeof(buffer));
@@ -264,6 +263,7 @@ static void Write_USVFS(benchmark::State& state)
   }
   close(fd);
 }
+}  // namespace
 
 BENCHMARK(Stat)->Name("usvfs/stat")->Setup(DoSetup)->Teardown(DoTeardown);
 BENCHMARK(Stat_USVFS)
@@ -306,5 +306,3 @@ BENCHMARK(Write_USVFS)
     ->Name("usvfs/write_usvfs")
     ->Setup(DoSetup_usvfs)
     ->Teardown(DoTeardown_usvfs);
-
-}  // namespace benchmarks

@@ -4,10 +4,10 @@
 
 using namespace std;
 
-namespace benchmarks
+namespace
 {
 template <class... Args>
-static void iequals(benchmark::State& state, Args&&... args)
+void iequals(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -17,7 +17,7 @@ static void iequals(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
-static void iendsWith(benchmark::State& state, Args&&... args)
+void iendsWith(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -27,7 +27,7 @@ static void iendsWith(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
-static void istartsWith(benchmark::State& state, Args&&... args)
+void istartsWith(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -37,7 +37,7 @@ static void istartsWith(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
-static void toLower(benchmark::State& state, Args&&... args)
+void toLower(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -47,7 +47,7 @@ static void toLower(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
-static void toLowerInplace(benchmark::State& state, Args&&... args)
+void toLowerInplace(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -60,7 +60,7 @@ static void toLowerInplace(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
-static void toUpper(benchmark::State& state, Args&&... args)
+void toUpper(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -70,7 +70,7 @@ static void toUpper(benchmark::State& state, Args&&... args)
 }
 
 template <class... Args>
-static void toUpperInplace(benchmark::State& state, Args&&... args)
+void toUpperInplace(benchmark::State& state, Args&&... args)
 {
   auto args_tuple = std::make_tuple(std::move(args)...);
   for (auto _ : state) {
@@ -82,7 +82,7 @@ static void toUpperInplace(benchmark::State& state, Args&&... args)
   }
 }
 
-static void getParentPath(benchmark::State& state)
+void getParentPath(benchmark::State& state)
 {
   for (auto _ : state) {
     auto result = ::getParentPath("/a/b/c");
@@ -90,13 +90,14 @@ static void getParentPath(benchmark::State& state)
   }
 }
 
-static void getFileNameFromPath(benchmark::State& state)
+void getFileNameFromPath(benchmark::State& state)
 {
   for (auto _ : state) {
     auto result = ::getFileNameFromPath("/a/b/c");
     benchmark::DoNotOptimize(result);
   }
 }
+}  // namespace
 
 BENCHMARK_CAPTURE(iequals, ascii, "abc", "aBC")->Name("utils/iequals/ascii");
 BENCHMARK_CAPTURE(iequals, unicode, "テストtest", "テストtESt")
@@ -127,5 +128,3 @@ BENCHMARK_CAPTURE(toUpperInplace, unicode, "ÄÜöabC/テスト/жзИЙ/Աբգ�
     ->UseManualTime();
 BENCHMARK(getParentPath)->Name("utils/getParentPath");
 BENCHMARK(getFileNameFromPath)->Name("utils/getFileNameFromPath");
-
-}  // namespace benchmarks
